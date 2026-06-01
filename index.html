@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>People Analyser — Jass Bar Pista</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f9f8f6;
+      --surface: #ffffff;
+      --border: #e4e2dc;
+      --border-strong: #b8b5ac;
+      --text: #1a1a18;
+      --text-secondary: #6b6960;
+      --text-tertiary: #9e9b93;
+      --accent: #1a1a18;
+      --accent-text: #ffffff;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+    }
+
+    #app {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .header-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 2.5rem;
+    }
+
+    .logo-pill {
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      padding: 5px 13px;
+      border-radius: 20px;
+    }
+
+    .header-title {
+      font-size: 13px;
+      color: var(--text-tertiary);
+    }
+
+    .progress-wrap {
+      background: var(--border);
+      border-radius: 4px;
+      height: 3px;
+      margin-bottom: 2.5rem;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 4px;
+      transition: width 0.4s ease;
+    }
+
+    .step { display: none; }
+    .step.active { display: block; }
+
+    .step-label {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.6rem;
+    }
+
+    h1 {
+      font-size: 23px;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1.35;
+      margin-bottom: 0.75rem;
+    }
+
+    .step-desc {
+      font-size: 15px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      margin-bottom: 2rem;
+    }
+
+    .field-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 11px 15px;
+      font-size: 15px;
+      font-family: 'DM Sans', sans-serif;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      margin-bottom: 1.5rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--border-strong);
+    }
+
+    .rating-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 1.75rem;
+    }
+
+    .rating-option {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 13px 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      background: var(--surface);
+      transition: border-color 0.15s, background 0.15s;
+      user-select: none;
+    }
+
+    .rating-option:hover {
+      border-color: var(--border-strong);
+      background: var(--bg);
+    }
+
+    .rating-option.selected {
+      border-color: var(--accent);
+      background: var(--bg);
+    }
+
+    .rating-option input[type="radio"] { display: none; }
+
+    .rating-number {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 500;
+      flex-shrink: 0;
+      color: var(--text-secondary);
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .rating-option.selected .rating-number {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .rating-text { flex: 1; }
+
+    .rating-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    .rating-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      line-height: 1.45;
+    }
+
+    textarea {
+      width: 100%;
+      padding: 11px 15px;
+      font-size: 14px;
+      font-family: 'DM Sans', sans-serif;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      resize: vertical;
+      min-height: 84px;
+      margin-bottom: 1.75rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    textarea:focus { border-color: var(--border-strong); }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 13px;
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      font-weight: 500;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn:hover { background: var(--bg); border-color: var(--border-strong); }
+
+    .btn.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .btn.primary:hover { background: #333; border-color: #333; }
+    .btn.primary:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .btn-back {
+      flex: 0 0 auto;
+      width: 48px;
+    }
+
+    .error-msg {
+      font-size: 13px;
+      color: #c0392b;
+      margin-top: -1.25rem;
+      margin-bottom: 1rem;
+      display: none;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+    }
+
+    .result-card-label {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 5px;
+    }
+
+    .result-card-value {
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .result-card-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .category-badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      margin-bottom: 1rem;
+    }
+
+    .dim-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 1.75rem;
+    }
+
+    .dim-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .dim-name {
+      font-size: 13px;
+      color: var(--text-secondary);
+      width: 145px;
+      flex-shrink: 0;
+    }
+
+    .dim-bar-wrap {
+      flex: 1;
+      background: var(--border);
+      border-radius: 4px;
+      height: 5px;
+      overflow: hidden;
+    }
+
+    .dim-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: var(--accent);
+      transition: width 0.6s ease;
+    }
+
+    .dim-score {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      width: 18px;
+      text-align: right;
+    }
+
+    .submit-note {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      margin-bottom: 1.25rem;
+    }
+
+    .sending-msg {
+      font-size: 14px;
+      color: var(--text-secondary);
+      text-align: center;
+      padding: 0.75rem;
+      display: none;
+    }
+
+    .success-box {
+      text-align: center;
+      padding: 3rem 1rem;
+    }
+
+    .success-icon {
+      font-size: 48px;
+      margin-bottom: 1.25rem;
+    }
+
+    .success-box h1 { font-size: 22px; margin-bottom: 0.6rem; }
+
+    .success-box p {
+      font-size: 15px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="header-bar">
+      <span class="logo-pill">JASS BAR PISTA</span>
+      <span class="header-title">People Analyser · Auto-avaliação 2025</span>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+    </div>
+    <div id="steps"></div>
+  </div>
+
+  <script>
+    const SHEET_URL = 'https://script.google.com/macros/s/AKfycbweSv9bPxjq4wVi-un8z5jitjtyBWUlWVN6iH4eDSQvOw_dnCKs6Ep71W8kxN3bqsr6/exec';
+
+    const dimensions = [
+      {
+        key: 'aprendedor',
+        nome: 'Apreendedor',
+        pergunta: 'Você busca ativamente aprender, se atualizar e incorporar melhorias no seu trabalho?',
+        descricao: 'Pense em sua curiosidade, no quanto você estuda e busca crescer dentro e fora do Jass.'
+      },
+      {
+        key: 'processo',
+        nome: 'Processo',
+        pergunta: 'Você segue as rotinas, checklists e processos definidos pelo Jass?',
+        descricao: 'Considere se você respeita os processos, usa as ferramentas corretamente e sugere melhorias quando necessário.'
+      },
+      {
+        key: 'comprometido',
+        nome: 'Comprometido',
+        pergunta: 'Você cumpre horários e prazos, avisa impedimentos com antecedência e pensa no impacto das suas ações no time?',
+        descricao: 'Reflita sobre sua pontualidade, proatividade em comunicar problemas e senso de responsabilidade coletiva.'
+      },
+      {
+        key: 'time',
+        nome: 'Time',
+        pergunta: 'Você contribui para um clima positivo, usa critérios justos nas relações e consegue separar amizade de trabalho?',
+        descricao: 'Avalie como você cuida do ambiente de trabalho, pratica feedback e se relaciona com os colegas de forma profissional.'
+      },
+      {
+        key: 'entusiasmo',
+        nome: 'Entusiasmo',
+        pergunta: 'Você mantém energia positiva mesmo nos dias difíceis e incentiva o time a alcançar as metas?',
+        descricao: 'Pense em como você celebra as vitórias, anima o time e mantém o ânimo nos momentos de pressão.'
+      },
+      {
+        key: 'entende',
+        nome: 'Entende o Job',
+        pergunta: 'Você sente que domina completamente todas as responsabilidades e exigências da sua função?',
+        descricao: 'Reflita sobre o quanto você conhece e executa bem todas as tarefas esperadas do seu cargo.'
+      },
+      {
+        key: 'quer',
+        nome: 'Quer',
+        pergunta: 'Você acorda empolgado(a) com o que faz no Jass? Sente que é vocação, não apenas emprego?',
+        descricao: 'Seja honesto(a): você genuinamente quer estar aqui e fazer parte disso?'
+      },
+      {
+        key: 'capacidade',
+        nome: 'Bem-estar e Equilíbrio',
+        pergunta: 'Você se sente bem consigo mesmo(a) para dar o seu melhor no trabalho?',
+        descricao: 'Esta pergunta é um espaço seguro para você refletir sobre como está se sentindo. Não existe resposta certa — o que importa é sua honestidade. Se algo estiver pesado, queremos saber para te apoiar da melhor forma.'
+      }
+    ];
+
+    const ratingsDefault = [
+      { value: 5, label: 'Excelente', desc: 'Referência do time nessa dimensão — comportamento exemplar e consistente' },
+      { value: 4, label: 'Bom', desc: 'Acima da média, com pequenos pontos de melhoria possíveis' },
+      { value: 3, label: 'Regular', desc: 'Atende o mínimo esperado — precisa de desenvolvimento ativo' },
+      { value: 2, label: 'Insuficiente', desc: 'Abaixo do esperado de forma recorrente — ação urgente necessária' },
+      { value: 1, label: 'Crítico', desc: 'Comportamento problemático e recorrente — situação de alerta' }
+    ];
+
+    const ratingsBemEstar = [
+      { value: 5, label: 'Muito bem', desc: 'Me sinto pleno(a) e com energia para entregar o meu melhor' },
+      { value: 4, label: 'Bem', desc: 'Estou bem, com pequenos desafios que consigo administrar' },
+      { value: 3, label: 'Mais ou menos', desc: 'Consigo me manter, mas sinto que algo poderia estar melhor' },
+      { value: 2, label: 'Com dificuldade', desc: 'Estou enfrentando situações que afetam meu desempenho' },
+      { value: 1, label: 'Precisando de apoio', desc: 'Estou passando por um momento difícil e poderia usar ajuda' }
+    ];
+
+    let state = { nome: '', scores: {}, comments: {} };
+    let currentStep = 0;
+    const totalSteps = dimensions.length + 2;
+
+    function getCategory(total) {
+      if (total >= 36) return { label: 'Excelência', color: '#1a1a18', bg: '#ebebeb' };
+      if (total >= 31) return { label: 'Alto Desempenho', color: '#185FA5', bg: '#deeaf8' };
+      if (total >= 21) return { label: 'Desenvolvimento', color: '#854F0B', bg: '#faeeda' };
+      return { label: 'Atenção', color: '#A32D2D', bg: '#fde8e8' };
+    }
+
+    function updateProgress() {
+      document.getElementById('progressBar').style.width = (currentStep / (totalSteps - 1) * 100) + '%';
+    }
+
+    function getRatings(key) {
+      return key === 'capacidade' ? ratingsBemEstar : ratingsDefault;
+    }
+
+    function renderStep0() {
+      return `
+        <div class="step active" id="step-0">
+          <p class="step-label">Boas-vindas</p>
+          <h1>Sua auto-avaliação começa aqui</h1>
+          <p class="step-desc">
+            Este formulário é uma oportunidade para você refletir honestamente sobre seu próprio desempenho nas 8 dimensões do framework APECT.<br><br>
+            Não há resposta certa ou errada — quanto mais honesto(a) você for, mais rica será a conversa de feedback com a gestão.
+          </p>
+          <label class="field-label" for="input-nome">Seu nome</label>
+          <input type="text" id="input-nome" placeholder="Como você prefere ser chamado(a)?" autocomplete="off" />
+          <p class="error-msg" id="err-0">Por favor, preencha seu nome para continuar.</p>
+          <div class="btn-row">
+            <button class="btn primary" onclick="nextStep(0)">Começar avaliação →</button>
+          </div>
+        </div>`;
+    }
+
+    function renderDimStep(i) {
+      const d = dimensions[i];
+      const stepIndex = i + 1;
+      const ratingSet = getRatings(d.key);
+      const opts = ratingSet.map(r => `
+        <label class="rating-option${state.scores[d.key] == r.value ? ' selected' : ''}" onclick="selectRating('${d.key}', ${r.value}, this)">
+          <input type="radio" name="rating-${d.key}" value="${r.value}" ${state.scores[d.key] == r.value ? 'checked' : ''} />
+          <div class="rating-number">${r.value}</div>
+          <div class="rating-text">
+            <div class="rating-title">${r.label}</div>
+            <div class="rating-sub">${r.desc}</div>
+          </div>
+        </label>`).join('');
+
+      const commentPlaceholder = d.key === 'capacidade'
+        ? 'Se quiser compartilhar algo, este é um espaço seguro e confidencial.'
+        : 'Quer adicionar alguma observação sobre essa dimensão?';
+
+      return `
+        <div class="step${currentStep === stepIndex ? ' active' : ''}" id="step-${stepIndex}">
+          <p class="step-label">Dimensão ${stepIndex} de ${dimensions.length} · ${d.nome}</p>
+          <h1>${d.pergunta}</h1>
+          <p class="step-desc">${d.descricao}</p>
+          <div class="rating-group">${opts}</div>
+          <label class="field-label">Comentário (opcional)</label>
+          <textarea placeholder="${commentPlaceholder}">${state.comments[d.key] || ''}</textarea>
+          <p class="error-msg" id="err-${stepIndex}">Por favor, selecione uma nota antes de continuar.</p>
+          <div class="btn-row">
+            <button class="btn btn-back" onclick="prevStep()">←</button>
+            <button class="btn primary" onclick="nextStep(${stepIndex})">
+              ${stepIndex < dimensions.length ? 'Próxima dimensão →' : 'Ver resultado →'}
+            </button>
+          </div>
+        </div>`;
+    }
+
+    function renderResult() {
+      const total = dimensions.reduce((s, d) => s + (parseInt(state.scores[d.key]) || 0), 0);
+      const cat = getCategory(total);
+      const dimRows = dimensions.map(d => {
+        const s = parseInt(state.scores[d.key]) || 0;
+        return `<div class="dim-row">
+          <span class="dim-name">${d.nome}</span>
+          <div class="dim-bar-wrap"><div class="dim-bar-fill" style="width:${(s / 5) * 100}%"></div></div>
+          <span class="dim-score">${s}</span>
+        </div>`;
+      }).join('');
+
+      return `
+        <div class="step${currentStep === totalSteps - 1 ? ' active' : ''}" id="step-${totalSteps - 1}">
+          <p class="step-label">Resultado</p>
+          <h1>Sua auto-avaliação</h1>
+          <span class="category-badge" style="background:${cat.bg};color:${cat.color};">${cat.label}</span>
+          <div class="result-grid">
+            <div class="result-card">
+              <div class="result-card-label">Pontuação total</div>
+              <div class="result-card-value">${total}<span style="font-size:14px;font-weight:400;color:#9e9b93;">/40</span></div>
+              <div class="result-card-sub">${cat.label}</div>
+            </div>
+            <div class="result-card">
+              <div class="result-card-label">Colaborador</div>
+              <div class="result-card-value" style="font-size:17px;">${state.nome}</div>
+            </div>
+          </div>
+          <div class="dim-list">${dimRows}</div>
+          <p class="submit-note">Ao enviar, suas respostas serão registradas e usadas na sua reunião de feedback com a gestão. Revise antes de confirmar.</p>
+          <p class="error-msg" id="err-result" style="margin-top:0;"></p>
+          <p class="sending-msg" id="sending-msg">Enviando suas respostas...</p>
+          <div class="btn-row">
+            <button class="btn btn-back" onclick="prevStep()">←</button>
+            <button class="btn primary" id="btn-submit" onclick="submitForm()">Enviar auto-avaliação →</button>
+          </div>
+        </div>`;
+    }
+
+    function build() {
+      let html = renderStep0();
+      for (let i = 0; i < dimensions.length; i++) html += renderDimStep(i);
+      html += renderResult();
+      document.getElementById('steps').innerHTML = html;
+      updateProgress();
+      bindTextareas();
+    }
+
+    function bindTextareas() {
+      dimensions.forEach((d, i) => {
+        const el = document.getElementById('step-' + (i + 1));
+        if (!el) return;
+        const ta = el.querySelector('textarea');
+        if (ta) ta.addEventListener('input', e => { state.comments[d.key] = e.target.value; });
+      });
+    }
+
+    function selectRating(key, value, el) {
+      state.scores[key] = value;
+      el.closest('.rating-group').querySelectorAll('.rating-option').forEach(o => o.classList.remove('selected'));
+      el.classList.add('selected');
+      document.getElementById('err-' + currentStep).style.display = 'none';
+    }
+
+    function showStep(i) {
+      document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+      const el = document.getElementById('step-' + i);
+      if (el) el.classList.add('active');
+      currentStep = i;
+      updateProgress();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function nextStep(fromStep) {
+      if (fromStep === 0) {
+        const nome = document.getElementById('input-nome').value.trim();
+        if (!nome) { document.getElementById('err-0').style.display = 'block'; return; }
+        state.nome = nome;
+        showStep(1);
+        return;
+      }
+      const d = dimensions[fromStep - 1];
+      if (!state.scores[d.key]) { document.getElementById('err-' + fromStep).style.display = 'block'; return; }
+      if (fromStep < dimensions.length) {
+        showStep(fromStep + 1);
+      } else {
+        rebuildResult();
+        showStep(totalSteps - 1);
+      }
+    }
+
+    function prevStep() {
+      if (currentStep > 0) showStep(currentStep - 1);
+    }
+
+    function rebuildResult() {
+      const resultEl = document.getElementById('step-' + (totalSteps - 1));
+      if (!resultEl) return;
+      const total = dimensions.reduce((s, d) => s + (parseInt(state.scores[d.key]) || 0), 0);
+      const cat = getCategory(total);
+      resultEl.querySelector('.category-badge').textContent = cat.label;
+      resultEl.querySelector('.category-badge').style.background = cat.bg;
+      resultEl.querySelector('.category-badge').style.color = cat.color;
+      const cards = resultEl.querySelectorAll('.result-card');
+      cards[0].querySelector('.result-card-value').innerHTML = total + '<span style="font-size:14px;font-weight:400;color:#9e9b93;">/40</span>';
+      cards[0].querySelector('.result-card-sub').textContent = cat.label;
+      cards[1].querySelector('.result-card-value').textContent = state.nome;
+      resultEl.querySelector('.dim-list').innerHTML = dimensions.map(d => {
+        const s = parseInt(state.scores[d.key]) || 0;
+        return `<div class="dim-row">
+          <span class="dim-name">${d.nome}</span>
+          <div class="dim-bar-wrap"><div class="dim-bar-fill" style="width:${(s / 5) * 100}%"></div></div>
+          <span class="dim-score">${s}</span>
+        </div>`;
+      }).join('');
+    }
+
+    async function submitForm() {
+      const btn = document.getElementById('btn-submit');
+      const sending = document.getElementById('sending-msg');
+      btn.disabled = true;
+      sending.style.display = 'block';
+
+      const total = dimensions.reduce((s, d) => s + (parseInt(state.scores[d.key]) || 0), 0);
+      const cat = getCategory(total);
+
+      const body = new FormData();
+      body.append('Timestamp', new Date().toLocaleString('pt-BR'));
+      body.append('Nome', state.nome);
+      dimensions.forEach(d => {
+        body.append(d.nome, state.scores[d.key] || '');
+        body.append('Comentário - ' + d.nome, state.comments[d.key] || '');
+      });
+      body.append('Total', total);
+      body.append('Categoria', cat.label);
+
+      try {
+        await fetch(SHEET_URL, { method: 'POST', body, mode: 'no-cors' });
+        showSuccess();
+      } catch (e) {
+        sending.style.display = 'none';
+        btn.disabled = false;
+        const errEl = document.getElementById('err-result');
+        errEl.textContent = 'Erro ao enviar. Verifique sua conexão e tente novamente.';
+        errEl.style.display = 'block';
+      }
+    }
+
+    function showSuccess() {
+      document.getElementById('steps').innerHTML = `
+        <div class="success-box">
+          <div class="success-icon">✓</div>
+          <h1>Auto-avaliação enviada!</h1>
+          <p>Obrigado, <strong>${state.nome}</strong>. Suas respostas foram registradas e serão usadas na sua reunião de feedback com a gestão.<br><br>Nos vemos em breve. 🎶</p>
+        </div>`;
+      document.getElementById('progressBar').style.width = '100%';
+    }
+
+    build();
+  </script>
+</body>
+</html>
